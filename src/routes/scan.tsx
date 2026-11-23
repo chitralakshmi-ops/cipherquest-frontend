@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AuthTopBar } from "@/components/brand";
+import { RequireAuth } from "@/components/require-auth";
 
 export const Route = createFileRoute("/scan")({
   head: () => ({
@@ -13,7 +14,11 @@ export const Route = createFileRoute("/scan")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: ScanPage,
+  component: () => (
+    <RequireAuth>
+      <ScanPage />
+    </RequireAuth>
+  ),
 });
 
 const STEPS = ["Collecting Evidence", "Analyzing Domain", "Verifying Certificate", "Building Report"];

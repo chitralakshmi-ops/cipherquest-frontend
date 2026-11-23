@@ -29,11 +29,17 @@ export function Field({
   type,
   placeholder,
   autoComplete,
+  value,
+  onChange,
+  required,
 }: {
   label: string;
   type: string;
   placeholder: string;
   autoComplete?: string;
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
 }) {
   return (
     <label className="block">
@@ -42,8 +48,21 @@ export function Field({
         type={type}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required={required}
         className="field-input"
       />
     </label>
   );
+}
+
+export function FormError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return <p className="mt-3 text-sm text-destructive">{message}</p>;
+}
+
+export function FormSuccess({ message }: { message: string | null }) {
+  if (!message) return null;
+  return <p className="mt-3 text-sm text-primary">{message}</p>;
 }

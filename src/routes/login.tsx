@@ -1,5 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { AuthCard, Field } from "@/components/auth-card";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { AuthCard, Field, FormError } from "@/components/auth-card";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -16,18 +18,53 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    setLoading(false);
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    navigate({ to: "/scan" });
+  }
+
   return (
     <AuthCard title="Login" description="Access your investigations.">
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-        }}
-      >
-        <Field label="Email" type="email" placeholder="analyst@agency.org" autoComplete="email" />
-        <Field label="Password" type="password" placeholder="••••••••" autoComplete="current-password" />
-        <button type="submit" className="btn-primary w-full">
-          Login
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        <Field
+          label="Email"
+          type="email"
+          placeholder="analyst@agency.org"
+          autoComplete="email"
+          value={email}
+          onChange={setEmail}
+          required
+        />
+        <Field
+          label="Password"
+          type="password"
+          placeholder="••••••••"
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          required
+        />
+        <FormError message={error} />
+        <button type="submit" className="btn-primary w-full" disabled={loading}>
+          {loading ? "Logging in…" : "Login"}
         </button>
       </form>
       <div className="mt-5 space-y-2 text-sm">

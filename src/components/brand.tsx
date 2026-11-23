@@ -1,4 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/lib/supabase";
 
 export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
   return (
@@ -30,10 +31,24 @@ export function Wordmark({ to = "/" }: { to?: "/" | "/scan" }) {
 }
 
 export function AuthTopBar() {
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    navigate({ to: "/login" });
+  }
+
   return (
     <header className="border-b border-border bg-card">
-      <div className="mx-auto flex h-14 max-w-5xl items-center px-6">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
         <Wordmark to="/scan" />
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          Logout
+        </button>
       </div>
     </header>
   );

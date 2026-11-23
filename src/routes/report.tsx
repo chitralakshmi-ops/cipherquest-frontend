@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { AuthTopBar } from "@/components/brand";
+import { RequireAuth } from "@/components/require-auth";
 
 export const Route = createFileRoute("/report")({
   head: () => ({
@@ -20,9 +21,12 @@ export const Route = createFileRoute("/report")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: ReportPage,
+  component: () => (
+    <RequireAuth>
+      <ReportPage />
+    </RequireAuth>
+  ),
 });
-
 const INVESTIGATION_ID = "CQ-2026-08841";
 const TARGET_URL = "https://secure-billing-verify.account-review-portal.co/login?ref=inv-8841";
 const REPORT_URL = `https://cipherquest.app/r/${INVESTIGATION_ID}`;
