@@ -1,7 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AuthTopBar } from "@/components/brand";
 import { RequireAuth } from "@/components/require-auth";
+import { ApiError, createInvestigation, getInvestigation, type TimelineEvent } from "@/lib/api";
 
 export const Route = createFileRoute("/scan")({
   head: () => ({
@@ -23,18 +25,101 @@ export const Route = createFileRoute("/scan")({
 
 const STEPS = ["Collecting Evidence", "Analyzing Domain", "Verifying Certificate", "Building Report"];
 
+// Real progress: the backend records a timeline event as each analysis step finishes.
+// These are the event counts at which each of the first three steps is finished.
+// The last step finishes when the backend marks the investigation complete.
+const STEP_EVENT_THRESHOLDS = [2, 4, 5];
+
+type Phase = "idle" | "running" | "complete" | "failed";
+
+function stepsDone(eventCount: number, phase: Phase) {
+  if (phase === "complete") return STEPS.length;
+  return STEP_EVENT_THRESHOLDS.filter((t) => eventCount >= t).length;
+}
+
 function ScanPage() {
-  const [url, setUrl] = useState("https://secure-billing-verify.account-review-portal.co/login");
-  const [started, setStarted] = useState(false);
-  const [done, setDone] = useState(0);
+  const navigate = useNavigate();
+  const [url, setUrl] = useState("");
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [code, setCode] = useState<string | null>(null);
+  const [events, setEvents] = useState<TimelineEvent[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (submitting || phase === "running") return;
+
+    setError(null);
+    setEvents([]);
+    setCode(null);
+    setSubmitting(true);
+
+    try {
+      const created = await createInvestigation(url.trim());
+      setCode(created.investigation_code);
+      setPhase("running");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        navigate({ to: "/login" });
+        return;
+      }
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setPhase("idle");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   useEffect(() => {
-    if (!started || done >= STEPS.length) return;
-    const t = setTimeout(() => setDone((d) => d + 1), 1400);
-    return () => clearTimeout(t);
-  }, [started, done]);
+    if (!code || phase !== "running") return;
 
-  const complete = started && done >= STEPS.length;
+    const investigationCode = code;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const startedAt = Date.now();
+
+    async function poll() {
+      try {
+        const inv = await getInvestigation(investigationCode);
+        if (cancelled) return;
+        setEvents(inv.timeline);
+        if (inv.status === "complete") {
+          setPhase("complete");
+          return;
+        }
+        if (inv.status === "failed") {
+          setError("The investigation could not be completed. Please try again.");
+          setPhase("failed");
+          return;
+        }
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          navigate({ to: "/login" });
+          return;
+        }
+        // Other errors may be temporary, so keep polling until the time limit.
+      }
+
+      if (Date.now() - startedAt > 120000) {
+        setError("The investigation is taking longer than expected. Please try again.");
+        setPhase("failed");
+        return;
+      }
+      timer = setTimeout(poll, 1500);
+    }
+
+    timer = setTimeout(poll, 800);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [code, phase, navigate]);
+
+  const done = stepsDone(events.length, phase);
+  const complete = phase === "complete";
+  const showProgress = phase === "running" || phase === "complete";
 
   return (
     <div className="min-h-screen bg-background">
@@ -43,26 +128,26 @@ function ScanPage() {
         <h1 className="text-3xl">Start Investigation</h1>
         <p className="mt-2 text-muted-foreground">Enter a URL to begin analysis.</p>
 
-        <form
-          className="mt-8 flex flex-col gap-3 sm:flex-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setDone(0);
-            setStarted(true);
-          }}
-        >
+        <form className="mt-8 flex flex-col gap-3 sm:flex-row" onSubmit={handleSubmit}>
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://example.com/path"
             className="field-input font-mono text-sm sm:flex-1"
+            required
           />
-          <button type="submit" className="btn-primary whitespace-nowrap">
+          <button
+            type="submit"
+            className="btn-primary whitespace-nowrap"
+            disabled={submitting || phase === "running"}
+          >
             Start Investigation
           </button>
         </form>
 
-        {started && (
+        {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+
+        {showProgress && (
           <section className="card-surface mt-10 p-7">
             <p className="label-eyebrow">Investigation Progress</p>
             <p className="mt-2 truncate font-mono text-sm text-muted-foreground">{url}</p>
@@ -105,11 +190,18 @@ function ScanPage() {
               <div className="border-t border-border pt-6">
                 <h2 className="text-lg">Investigation Complete</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Evidence collected across 5 intelligence sources. The report is ready for review.
+                  Evidence collected across six analysis modules. The report is ready for review.
                 </p>
-                <Link to="/report" className="btn-primary mt-4">
-                  View Report
-                </Link>
+                {code && (
+                  <p className="mt-2 font-mono text-xs text-muted-foreground">
+                    Investigation ID: {code}
+                  </p>
+                )}
+                {code && (
+                  <Link to="/report/$code" params={{ code }} className="btn-primary mt-4">
+                    View Report
+                  </Link>
+                )}
               </div>
             )}
           </section>
