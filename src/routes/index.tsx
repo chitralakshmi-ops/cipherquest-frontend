@@ -123,7 +123,7 @@ function Landing() {
             <div className="mt-6 space-y-2 border-t border-border pt-5 font-mono text-xs text-muted-foreground">
               <p>domain_age ......... 6 days</p>
               <p>tls_issuer ......... Let&apos;s Encrypt R11</p>
-              <p>blocklists ......... 2 of 9 flagged</p>
+              <p>reputation ......... listed</p>
             </div>
           </div>
         </section>
@@ -181,7 +181,7 @@ function Landing() {
 
         <section className="mx-auto max-w-4xl px-6 py-20">
           <p className="label-eyebrow">Report Preview</p>
-          <h2 className="mt-3 text-3xl">An excerpt from a real investigation.</h2>
+          <h2 className="mt-3 text-3xl">An example investigation report.</h2>
           <div className="card-surface mt-8 p-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-5">
               <p className="font-mono text-sm">secure-billing-verify.account-review-portal.co</p>
@@ -205,7 +205,7 @@ function Landing() {
                 <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
                   <li>Domain registered 6 days ago</li>
                   <li>WHOIS ownership redacted by privacy service</li>
-                  <li>Credential form served on a look-alike subdomain</li>
+                  <li>Hostname contains sensitive keywords</li>
                 </ul>
               </div>
             </div>
@@ -216,7 +216,7 @@ function Landing() {
                 <li>09:14:02 — URL submitted, normalized, redirect chain resolved</li>
                 <li>09:14:05 — WHOIS record retrieved from registrar</li>
                 <li>09:14:09 — TLS certificate fetched and validated</li>
-                <li>09:14:13 — Reputation sources queried, report compiled</li>
+                <li>09:14:13 — Reputation source queried, report compiled</li>
               </ul>
             </div>
           </div>
